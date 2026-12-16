@@ -358,7 +358,7 @@ cli_args:
       items:
         - name: symbols
           desc: Output format for symbols found during assembly
-          values: [ "mlb", "wla" ]
+          values: [ "mlb", "wla", "reusable" ]
         - name: overflow
           desc: Action to take if assembly occurs outside the buffer
           values: [ "error", "grow", "expand" ]

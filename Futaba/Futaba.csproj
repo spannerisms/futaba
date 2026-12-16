@@ -14,9 +14,9 @@
     <Authors>kan</Authors>
     <ApplicationIcon>..\futaba.ico</ApplicationIcon>
     <Copyright>(c) 2026</Copyright>
-    <PackageProjectUrl>https://spannerisms.github.io/futaba</PackageProjectUrl>
+    <PackageProjectUrl>https://spannerisms.github.io/Futaba</PackageProjectUrl>
     <PackageIcon>logo.png</PackageIcon>
-    <RepositoryUrl>https://github.com/spannerisms/futaba</RepositoryUrl>
+    <RepositoryUrl>https://github.com/spannerisms/Futaba</RepositoryUrl>
     <PackageTags>snes;assembler;assembly;65c816;65816;spc700;superfx;romhacking;homebrew</PackageTags>
     <Title>Futaba</Title>
     <AssemblyTitle>Futaba</AssemblyTitle>
