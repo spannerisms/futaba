@@ -5,13 +5,22 @@ namespace FutabaCLI;
 internal static partial class Igarashi {
 	[SupportedOSPlatform("windows")]
 	sealed class WindowsAssociationRegistrar : IAssociationRegistrar {
-		readonly string _binaryLinkPath = Path.Combine(
+		readonly string _binaryLinkPath = Path.Join(
 			Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps", "futaba.exe");
 
 		public int Register() {
 			if (Environment.ProcessPath is not string propath) {
 				Error("Unable to determine the path of the running executable.");
 				return Exit_Error;
+			}
+
+			FileInfo test = new(propath);
+
+			if (test.LinkTarget is string linkPath) {
+				if (propath.EqualsI(_binaryLinkPath) || propath.EqualsI(linkPath)) {
+					Notice("Futaba is already registered.");
+					return Exit_Good;
+				}
 			}
 
 			var rootKey = Microsoft.Win32.Registry.CurrentUser;
@@ -27,8 +36,9 @@ internal static partial class Igarashi {
 			using var extKey = rootKey.CreateSubKey(@$"SOFTWARE\Classes\{ManifestExtension}");
 			extKey.SetValue("", AppHandle);
 
-			// File.Delete is a no-op if absent and, unlike FileInfo.Exists, still
-			// removes a dangling symlink
+			// File.Delete is a no-op if absent,
+			// and, unlike FileInfo.Exists,
+			// still removes a dangling symlink
 			File.Delete(_binaryLinkPath);
 
 			new FileInfo(_binaryLinkPath).CreateAsSymbolicLink(propath);

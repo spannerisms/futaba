@@ -550,7 +550,7 @@ internal static partial class Igarashi {
 	}
 
 	static void CreateDifferenceFile(byte[] rom, byte[] diffRom, string fileName, Func<int, int> offsetToAddress) {
-		FileInfo diffText = new(Path.GetTempFileName());
+		FileInfo diffText = new(Path.Join(Path.GetTempPath(), Path.GetRandomFileName()));
 
 		bool hasDiff = false;
 
@@ -649,7 +649,6 @@ internal static partial class Igarashi {
 						diffWriter.Write("                 | ");
 						diffWriter.WriteLine(diffCharSpan[..(rem * 3 - 1)]);
 					}
-
 					diffWriter.Flush();
 					diffWriter.BaseStream.Position = totalOffset;
 					diffWriter.Write($"{totalDiffs}".PadLeft(TotalBytesDifferencePlaceHolder.Length));
@@ -660,9 +659,17 @@ internal static partial class Igarashi {
 
 		if (hasDiff) {
 			string diffFileName = $"{Path.GetFileNameWithoutExtension(fileName)}-diff.txt";
-			Helpers.WaitForAndMoveFile(diffText, diffFileName);
+
+			try {
+				Helpers.WaitForAndMoveFile(diffText, diffFileName);
+			} catch {
+				diffText.Delete();
+				throw;
+			}
+
 			Console.WriteLine();
 			Console.WriteLine($"Differences found between output and nominal. Diff log created at '{diffFileName}'");
+
 		} else {
 			Console.WriteLine("No differences found between output and nominal.");
 			diffText.Delete();

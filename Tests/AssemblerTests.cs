@@ -123,12 +123,12 @@ public static class AssemblerTests {
 	private static void RunSourceEncodingTest() {
 		SuiteGroupHeader("Source file encoding length");
 
-		string tempDir = Path.Combine(Path.GetTempPath(), $"futaba-tests-{Guid.NewGuid()}");
+		string tempDir = Path.Join(Path.GetTempPath(), $"futaba-tests-{Guid.NewGuid()}");
 		Directory.CreateDirectory(tempDir);
 
 		try {
 			string content = "; café\n";
-			string path = Path.Combine(tempDir, "bom.asm");
+			string path = Path.Join(tempDir, "bom.asm");
 			File.WriteAllText(path, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
 
 			using SourceFile source = SourceFile.TryCreate(path);
