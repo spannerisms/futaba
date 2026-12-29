@@ -550,7 +550,7 @@ internal static partial class Igarashi {
 	}
 
 	static void CreateDifferenceFile(byte[] rom, byte[] diffRom, string fileName, Func<int, int> offsetToAddress) {
-		FileInfo diffText = new(Path.Join(Path.GetTempPath(), Path.GetRandomFileName()));
+		FileInfo diffText = new(Path.Join(Path.GetTempPath(), "futaba-diff", Path.GetRandomFileName()));
 
 		bool hasDiff = false;
 
