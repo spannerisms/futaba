@@ -10,14 +10,14 @@ internal static partial class Igarashi {
 	sealed class LinuxAssociationRegistrar : IAssociationRegistrar {
 		static readonly string DataHome = ResolveXdgDir("XDG_DATA_HOME", ".local", "share");
 		static readonly string ConfigHome = ResolveXdgDir("XDG_CONFIG_HOME", ".config");
-		static readonly string LocalBinDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "bin");
+		static readonly string LocalBinDir = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "bin");
 
-		readonly string _mimePackagePath = Path.Combine(DataHome, "mime", "packages", "futaba.xml");
-		readonly string _desktopFilePath = Path.Combine(DataHome, "applications", DesktopFileId);
-		readonly string _appIconPath = Path.Combine(DataHome, "icons", "hicolor", "512x512", "apps", $"{IconName}.png");
-		readonly string _mimeIconPath = Path.Combine(DataHome, "icons", "hicolor", "512x512", "mimetypes", $"{MimeIconName}.png");
-		readonly string _mimeAppsListPath = Path.Combine(ConfigHome, "mimeapps.list");
-		readonly string _binaryLinkPath = Path.Combine(LocalBinDir, "futaba");
+		readonly string _mimePackagePath = Path.Join(DataHome, "mime", "packages", "futaba.xml");
+		readonly string _desktopFilePath = Path.Join(DataHome, "applications", DesktopFileId);
+		readonly string _appIconPath = Path.Join(DataHome, "icons", "hicolor", "512x512", "apps", $"{IconName}.png");
+		readonly string _mimeIconPath = Path.Join(DataHome, "icons", "hicolor", "512x512", "mimetypes", $"{MimeIconName}.png");
+		readonly string _mimeAppsListPath = Path.Join(ConfigHome, "mimeapps.list");
+		readonly string _binaryLinkPath = Path.Join(LocalBinDir, "futaba");
 
 		// per the XDG Base Directory spec, a relative (or empty) value is treated as unset
 		static string ResolveXdgDir(string envVar, params string[] fallbackParts) {
@@ -26,7 +26,7 @@ internal static partial class Igarashi {
 			}
 
 			string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-			return Path.Combine([home, .. fallbackParts]);
+			return Path.Join([home, .. fallbackParts]);
 		}
 
 		public int Register() {
@@ -204,7 +204,7 @@ internal static partial class Igarashi {
 			}
 		}
 
-		void WarnIfLocalBinMissingFromPath() {
+		static void WarnIfLocalBinMissingFromPath() {
 			string? pathVar = Environment.GetEnvironmentVariable("PATH");
 
 			bool onPath = pathVar is not null && pathVar
@@ -218,9 +218,9 @@ internal static partial class Igarashi {
 
 		// ---- database refresh ----
 
-		void RefreshDatabases() {
-			string mimeDir = Path.Combine(DataHome, "mime");
-			string appsDir = Path.Combine(DataHome, "applications");
+		static void RefreshDatabases() {
+			string mimeDir = Path.Join(DataHome, "mime");
+			string appsDir = Path.Join(DataHome, "applications");
 
 			if (!TryRunTool("update-mime-database", [mimeDir], out int? mimeExitCode)) {
 				Warning("'update-mime-database' was not found on PATH.");

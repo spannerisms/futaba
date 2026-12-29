@@ -427,6 +427,8 @@ internal static unsafe class FastRead {
 			if ((uint) decdig <= 9) {
 				value *= 10;
 				value += decdig;
+			} else {
+				break;
 			}
 		}
 

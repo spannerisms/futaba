@@ -16,12 +16,12 @@ public static class CliTests {
 	}
 
 	static bool TestManifest(bool withBom) {
-		string tempDir = Path.Combine(Path.GetTempPath(), $"futaba-tests-{Guid.NewGuid()}");
+		string tempDir = Path.Join(Path.GetTempPath(), $"futaba-tests-{Guid.NewGuid()}");
 		Directory.CreateDirectory(tempDir);
 
 		try {
 			string manifestBody = "[FUTABA:assemble]\n\nassembly:\n\tentry = test.asm\n";
-			string path = Path.Combine(tempDir, "test.futaba");
+			string path = Path.Join(tempDir, "test.futaba");
 			File.WriteAllText(path, manifestBody, new UTF8Encoding(encoderShouldEmitUTF8Identifier: withBom));
 
 			using ManifestContainer manifest = new(new FileInfo(path));

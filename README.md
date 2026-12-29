@@ -1,4 +1,4 @@
-﻿![Futaba](https://img.shields.io/badge/Futaba-778868)
+![Futaba](https://img.shields.io/badge/Futaba-778868)
 [![NuGet version (Spannerisms.Futaba)](https://img.shields.io/nuget/v/Spannerisms.Futaba.svg)](https://www.nuget.org/packages/Spannerisms.Futaba/)
 
 # Futaba

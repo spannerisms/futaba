@@ -541,7 +541,7 @@ internal sealed class ManifestContainer : ManifestFile {
 			ErrOut = null;
 		}
 
-		Incremental = Assembler.Incremental = GetBoolOrDefault("incremental", false, out _);
+		Incremental = GetBoolOrDefault("incremental", false, out _);
 
 		_assemblerNeedsUpdating = false;
 	}
@@ -725,7 +725,7 @@ internal sealed class ManifestContainer : ManifestFile {
 					}
 
 					if (_symbols.ContainsKey(symName)) {
-						ManifestWarning($"Ignoring uplicate declaration for symbol {symName}.", lineNum);
+						ManifestWarning($"Ignoring duplicate declaration for symbol {symName}.", lineNum);
 						continue;
 					}
 
@@ -941,7 +941,7 @@ internal sealed class ManifestContainer : ManifestFile {
 				var symtoks = Helpers.CleanSplit(symbolsOutput.Value, ',');
 
 				foreach (var symtype in symtoks) {
-					if (SymbolsOutputLookup.TryGetValue(symtype, out var func)) {
+					if (SymbolsExport.Lookup.TryGetValue(symtype, out var func)) {
 						func(OutputPath, Assembler);
 					} else {
 						ManifestWarning($"Unrecognized symbol output type: '{symtype}", symbolsOutput.Line);
@@ -978,12 +978,6 @@ internal sealed class ManifestContainer : ManifestFile {
 		_watchedFiles.Clear();
 		_loadedBinaries.Clear();
 	}
-
-	static readonly Dictionary<string, Action<string, Assembler>> SymbolsOutputLookup = new(StringComparer.OrdinalIgnoreCase) {
-		{ "mesen", Igarashi.ExportSymbols_Mlb },
-		{ "mlb", Igarashi.ExportSymbols_Mlb },
-		{ "wla", Igarashi.ExportSymbols_Wla },
-	};
 
 	private readonly record struct ArgInfo(int Line, string Value);
 

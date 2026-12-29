@@ -550,7 +550,7 @@ internal static partial class Igarashi {
 	}
 
 	static void CreateDifferenceFile(byte[] rom, byte[] diffRom, string fileName, Func<int, int> offsetToAddress) {
-		FileInfo diffText = new(Path.GetTempFileName());
+		FileInfo diffText = new(Path.Join(Path.GetTempPath(), "futaba-diff", Path.GetRandomFileName()));
 
 		bool hasDiff = false;
 
@@ -649,7 +649,6 @@ internal static partial class Igarashi {
 						diffWriter.Write("                 | ");
 						diffWriter.WriteLine(diffCharSpan[..(rem * 3 - 1)]);
 					}
-
 					diffWriter.Flush();
 					diffWriter.BaseStream.Position = totalOffset;
 					diffWriter.Write($"{totalDiffs}".PadLeft(TotalBytesDifferencePlaceHolder.Length));
@@ -660,9 +659,17 @@ internal static partial class Igarashi {
 
 		if (hasDiff) {
 			string diffFileName = $"{Path.GetFileNameWithoutExtension(fileName)}-diff.txt";
-			Helpers.WaitForAndMoveFile(diffText, diffFileName);
+
+			try {
+				Helpers.WaitForAndMoveFile(diffText, diffFileName);
+			} catch {
+				diffText.Delete();
+				throw;
+			}
+
 			Console.WriteLine();
 			Console.WriteLine($"Differences found between output and nominal. Diff log created at '{diffFileName}'");
+
 		} else {
 			Console.WriteLine("No differences found between output and nominal.");
 			diffText.Delete();
@@ -700,164 +707,6 @@ internal static partial class Igarashi {
 				return false;
 			}
 		}
-	}
-
-	internal static void ExportSymbols_Wla(string outputPath, Assembler assembler) {
-		FileInfo symfile = new(Path.ChangeExtension(outputPath, ".sym"));
-
-		using var w = new StreamWriter(Helpers.WaitForAndCreateStream(symfile));
-		w.BaseStream.Clear();
-
-		var list = assembler.GetSymbols().Values;
-
-		w.WriteLine("[labels]");
-
-		Span<char> symaddress = stackalloc char[7];
-		symaddress[2] = ':';
-		symaddress[6] = ' ';
-
-		foreach (var s in list) {
-			int wval = s.DefaultValue;
-			symaddress[0] = GetCharFromNum(wval >> 20);
-			symaddress[1] = GetCharFromNum(wval >> 16);
-			symaddress[3] = GetCharFromNum(wval >> 12);
-			symaddress[4] = GetCharFromNum(wval >> 8);
-			symaddress[5] = GetCharFromNum(wval >> 4);
-			symaddress[6] = GetCharFromNum(wval >> 0);
-
-			w.Write(symaddress);
-			w.Write(' ');
-			w.WriteLine(s.Name);
-		}
-
-		static char GetCharFromNum(int n) {
-			n &= 0xF;
-
-			int offset = n < 10 ? '0' : ('A' - 10);
-
-			return (char) (offset + n);
-		}
-
-	}
-
-	internal static void ExportSymbols_Mlb(string outputPath, Assembler assembler) {
-		FileInfo symfile = new(Path.ChangeExtension(outputPath, ".mlb"));
-
-		using var w = new StreamWriter(Helpers.WaitForAndCreateStream(symfile));
-		w.BaseStream.Clear();
-
-		var list = assembler.GetSymbols().Values;
-
-		// set up some stack space for hex conversion
-		Span<char> addrHex = stackalloc char[13];
-
-		Span<char> addrHexShort = addrHex.Slice(0, 6);
-
-		addrHex[6] = '-';
-
-		foreach (var s in list) {
-			int size;
-			int addr;
-
-			switch (s) {
-				case Label or AssignedSymbol:
-					size = 1;
-					addr = s.DefaultValue;
-					break;
-
-				case AllocatedSymbol a:
-					size = a.Size;
-					addr = s.DefaultValue;
-					break;
-
-				case Buoy:
-					size = 1;
-					addr = s.Address;
-					break;
-
-				default:
-					continue;
-			}
-
-			int writeOffset;
-
-			if (assembler.AddressIsRom(addr)) {
-				if (assembler.Coprocessor is Coprocessor.SA1 && AddressIsBwram(addr, out writeOffset)) {
-					w.Write("SnesSaveRam:");
-				} else {
-					w.Write("SnesPrgRom:");
-					writeOffset = s.BinaryOffset;
-				}
-
-			} else if (AddressIsWram(addr, out writeOffset)) {
-				w.Write("SnesWorkRam:");
-
-			} else if (assembler.Coprocessor is Coprocessor.SA1 && AddressIsIram(addr, out writeOffset)) {
-				w.Write("Sa1InternalRam:");
-
-			} else {
-				w.Write("SnesMemory:");
-				writeOffset = s.DefaultValue;
-			}
-
-			Helpers.WriteHexAddress(writeOffset, addrHex, 0);
-
-			if (size < 2) {
-				w.Write(addrHexShort);
-			} else {
-				Helpers.WriteHexAddress(writeOffset + size - 1, addrHex, 7);
-				w.Write(addrHex);
-			}
-
-			w.Write(':');
-			w.WriteLine(s.Name);
-
-		}
-	}
-
-	static bool AddressIsBwram(int addr, out int offset) {
-		if (((uint) addr & 0xFFF0_0000u) is 0x40_0000) {
-			offset = addr & 0x0F_FFFF;
-			return true;
-		}
-
-		offset = 0;
-		return false;
-	}
-
-	static bool AddressIsWram(int addr, out int offset) {
-		// test for WRAM
-		// including full int test elides bounds checking
-		if (((uint) addr & 0xFFFE_0000u) is 0x7E_0000) {
-			offset = addr & 0x1_FFFF;
-			return true;
-		}
-
-		// limit to mirrored banks
-		// ditto re:bounds
-		addr &= unchecked((int) 0xFF40_FFFF);
-
-		if ((uint) addr < 0x2000) {
-			offset = addr;
-			return true;
-		}
-
-		offset = 0;
-		return false;
-	}
-
-	static bool AddressIsIram(int addr, out int offset) {
-		// test for WRAM
-		// including full int test elides bounds checking
-		addr &= unchecked((int) 0xFF40_FFFF);
-
-		if ((uint) addr is >= 0x3000 and < 0x4000) {
-			offset = addr & 0x1FFF;
-			return true;
-		}
-
-		offset = 0;
-		return false;
 	}
 
 	static int PrintFutaba(ParseResult _) {
